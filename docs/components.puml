@@ -1,0 +1,83 @@
+@startuml components
+title Сортировка шаров UR5e и Robotiq 2F-85 · интерфейсы ROS 2
+skinparam shadowing false
+skinparam componentStyle uml2
+skinparam defaultFontSize 12
+skinparam nodesep 30
+skinparam ranksep 48
+skinparam interface {
+  BackgroundColor<<topic>> #BCEBDD
+  BackgroundColor<<service>> #E4CEF5
+  BackgroundColor<<action>> #FFD9AC
+}
+package "Взаимодействие пользователя со сценой · ros2 CLI" {
+  [Управление подачей шаров] as feed_cli
+  [Просмотр плана] as plan_cli
+  [Управление состоянием сортировщика] as lifecycle_cli
+}
+package "ПО робота" {
+  package "/ball_sorter" {
+    component "Узел сортировщика\nPython · планирование и исполнение" as sorter
+    interface "/ball_sorter/plan\ngeometry_msgs/msg/PoseArray\n(предложен для просмотра)" as plan <<topic>>
+    interface "/ball_sorter/change_state\nlifecycle_msgs/srv/ChangeState\n(при переходе на LifecycleNode)" as lifecycle <<service>>
+  }
+  package "/manipulator_driver" {
+    component "Узел драйвера\nC++ · кинематика, траектория, захват" as driver
+    interface "/manipulator_driver/move_to_pose\nball_sorting_interfaces/action/MoveToPose\nДвижение к позе · результат и отмена" as move <<action>>
+    interface "/manipulator_driver/grip\nstd_srvs/srv/SetBool\nСжать / раскрыть · ответ о принятии" as grip <<service>>
+    interface "/manipulator_driver/gripper_state\nball_sorting_interfaces/msg/GripperState\nHOLDING → подъём · CLOSED_EMPTY → пусто" as state <<topic>>
+  }
+}
+package "Имитация окружения" {
+  component "/targets_detector\n10 Гц" as detector
+  component "/targets_launcher\nподача шаров" as launcher
+  interface "/targets_detector/detected_targets\nball_sorting_interfaces/msg/DetectedTargets" as targets <<topic>>
+  interface "/targets_launcher/launch\nstd_srvs/srv/SetBool" as launch <<service>>
+}
+package "Стенд · процесс ros2_control_node" {
+  component "/controller_manager\nцикл управления 100 Гц" as manager
+  component "/arm_controller" as arm
+  component "/gripper_controller\nПроектный контроллер захвата" as fingers
+  component "/joint_state_broadcaster" as joints
+  package "/mujoco_ros2_control_node" {
+    component "Аппаратный интерфейс MuJoCo" as mj
+    component "free_joint_state_publisher" as pub
+  }
+  interface "/arm_controller/follow_joint_trajectory\ncontrol_msgs/action/FollowJointTrajectory\nИсполнение суставной траектории · результат и отмена" as traj <<action>>
+  interface "/gripper_controller/gripper_cmd\nstd_srvs/srv/SetBool\ntrue — сжать · false — раскрыть" as cmd <<service>>
+  interface "/joint_states\nsensor_msgs/msg/JointState" as js <<topic>>
+  interface "/free_joint_state_publisher/free_joint_states\nmujoco_ros2_control_msgs/msg/FreeJointStateArray" as free <<topic>>
+  interface "/mujoco_ros2_control_node/set_free_joint_state\nmujoco_ros2_control_msgs/srv/SetFreeJointState" as setfree <<service>>
+}
+lifecycle_cli ..> lifecycle
+lifecycle -- sorter
+plan_cli ..> plan
+plan -- sorter
+feed_cli ..> launch
+launch -- launcher
+sorter ..> targets
+targets -- detector
+sorter ..> move
+move -- driver
+sorter ..> grip
+grip -- driver
+sorter ..> state
+state -- driver
+driver ..> traj
+traj -- arm
+driver ..> cmd
+cmd -- fingers
+driver ..> js
+js -- joints
+detector ..> free
+launcher ..> free
+free -- pub
+launcher ..> setfree
+setfree -- mj
+manager -[hidden]- arm
+legend bottom
+  Сплошная линия — издатель топика или сервер. Пунктирная стрелка — подписчик или клиент → интерфейс.
+  **topic** — поток сообщений. **service** — запрос и ответ. **action** — цель, обратная связь, результат и отмена.
+  Внутри Python-сортировщика domain строит Plan из трёх Point. ROS-слой задаёт ориентацию захвата.
+endlegend
+@enduml
