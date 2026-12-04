@@ -1,0 +1,91 @@
+@startuml sorter
+skinparam shadowing false
+skinparam packageStyle folder
+skinparam nodesep 25
+skinparam ranksep 45
+
+package ball_sorter {
+  package domain {
+    class BallSorter {
+      +next_plan(): Plan | None
+    }
+    class Plan <<dataclass>> {
+      ball: Ball
+      pregrasp: Point
+      grasp: Point
+      drop: Point
+    }
+    class GraspGeometry {
+      +pregrasp_pose(ball_center: Point): Point
+      +grasp_pose(ball_center: Point): Point
+      +drop_pose(color: Color): Point
+    }
+    interface TargetSource {
+      +current_targets(): list[Ball]
+    }
+    class "select_target(balls)" as select_target <<function>>
+    class Ball <<dataclass>> {
+      name: str
+      color: Color
+      position: Point
+    }
+    enum Color {
+      BLUE
+      RED
+    }
+    class Point <<dataclass>> {
+      x, y, z: float
+    }
+    class SorterConfig <<dataclass>> {
+      blue_bin_drop_pose: Point
+      red_bin_drop_pose: Point
+      pregrasp_height: float
+      +validate()
+    }
+  }
+  package ros {
+    class BallSorterNode {
+      -sorter: BallSorter
+      -_load_config(): SorterConfig
+      -_on_timer()
+    }
+    class RosTargetSource {
+      -_on_message(msg: DetectedTargets)
+      +current_targets(): list[Ball]
+    }
+    class conversions <<module>> {
+      +balls_from_message(msg: DetectedTargets): list[Ball]
+      +plan_to_message(plan: Plan): PoseArray
+    }
+  }
+}
+package rclpy {
+  class Node
+}
+package ball_sorting_interfaces {
+  class DetectedTargets
+}
+package geometry_msgs {
+  class PoseArray
+}
+
+BallSorter ..> Plan
+BallSorter o-- GraspGeometry
+BallSorter o-- TargetSource
+BallSorter ..> select_target
+Plan --> Ball
+
+GraspGeometry --> SorterConfig
+Ball --> Color
+Ball *-- Point
+
+BallSorter --* BallSorterNode
+BallSorterNode *-- RosTargetSource
+BallSorterNode --|> Node
+RosTargetSource ..|> TargetSource
+BallSorterNode ..> SorterConfig
+BallSorterNode ..> conversions
+RosTargetSource ..> conversions
+conversions ..> DetectedTargets
+conversions ..> PoseArray
+@enduml
