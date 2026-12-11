@@ -1,5 +1,7 @@
 /build/
 /install/
 /log/
+/.vscode/
+/docs/superpowers/
 
 MUJOCO_LOG.txt
