@@ -19,7 +19,7 @@ cd ~/robotics-course-project
 Если проект уже скачан, перейдите в существующую копию командой `cd ~/robotics-course-project`. Проверьте комплект исходников:
 
 ```bash
-ls docker/compose.yaml src/ball_sorting_interfaces/package.xml src/scripts/publish_targets.sh
+ls docker/compose.yaml src/ball_sorting_interfaces/package.xml src/ball_sorter/scripts/publish_targets.sh
 ```
 
 Для запуска из свежего клона каталог `src/` с интерфейсами и скриптом должен быть опубликован в выбранной ветке.
@@ -41,14 +41,14 @@ docker compose -f docker/compose.yaml exec course bash
 ```bash
 cd /workspace
 source /opt/ros/jazzy/setup.bash
-colcon build --base-paths src --packages-select ball_sorting_interfaces
+colcon build --base-paths src --packages-up-to ball_sorter
 source install/setup.bash
 ros2 interface show ball_sorting_interfaces/msg/DetectedTargets
 python3 -m unittest discover -s tests -v
-./src/scripts/publish_targets.sh
+ros2 run ball_sorter publish_targets.sh
 ```
 
-При успешной сборке colcon выведет `1 package finished`. В описании сообщения появятся `header` и массив `targets`, а тесты завершатся с `OK`. Оставьте издатель работать в этом терминале.
+При успешной сборке colcon выведет `2 packages finished`. В описании сообщения появятся `header` и массив `targets`, а тесты завершатся с `OK`. Оставьте издатель работать в этом терминале.
 
 ## 4. Терминал 2 · получить сообщение
 
@@ -69,6 +69,23 @@ ros2 topic echo --once /targets_detector/detected_targets
 ```
 
 В сообщении должны быть `header.frame_id` со значением `base_link` и три цели в порядке `green_1`, `red_1`, `blue_1`. Это исходные наблюдения детектора. Для просмотра потока уберите `--once`. Частоту можно проверить командой `ros2 topic hz /targets_detector/detected_targets`: ожидается около 10 Гц.
+
+### Запустить планировщик
+
+Оставьте издатель работать в терминале 1. В терминале 2 после просмотра снимка запустите узел:
+
+```bash
+ros2 run ball_sorter ball_sorter
+```
+
+В третьем терминале на хосте прочитайте один план из того же контейнера:
+
+```bash
+cd ~/robotics-course-project
+docker compose -f docker/compose.yaml exec course bash -c 'source /workspace/install/setup.bash && ros2 topic echo --once /ball_sorter/plan'
+```
+
+Для снимка из скрипта ожидаются три позы красного шара в `base_link`: подвод (0.20, 0.05, 0.13), захват (0.20, 0.05, 0.03), сброс (0.40, −0.20, 0.15). Узел повторяет план каждые 0.1 с, пока есть подходящая цель. Параметры старта: `frame_id`, `blue_bin_drop_pose` и `red_bin_drop_pose` в метрах (xyz), `pregrasp_height` в метрах, `grasp_orientation` (единичный кватернион xyzw) и `plan_period_sec`. Например, для периода 0.5 с используйте `ros2 run ball_sorter ball_sorter --ros-args -p plan_period_sec:=0.5`. Остановите узел через Ctrl+C.
 
 ## 5. Завершение и следующий запуск
 
