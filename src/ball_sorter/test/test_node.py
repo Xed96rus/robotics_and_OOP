@@ -10,7 +10,7 @@ from rclpy.parameter import Parameter
 from std_msgs.msg import Header
 
 from ball_sorting_interfaces.msg import DetectedTarget, DetectedTargets
-from ball_sorter_ros.node import BallSorterNode
+from ball_sorter.ros.node import BallSorterNode
 
 
 class BallSorterNodeTests(unittest.TestCase):

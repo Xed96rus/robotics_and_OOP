@@ -8,11 +8,11 @@
 
 ## 1. Терминал 1 · хост · скачать проект
 
-При первом запуске клонируйте ветку с сортировщиком в домашний каталог:
+При первом запуске клонируйте ветку `main` в домашний каталог:
 
 ```bash
 cd ~
-git clone --branch feature/ball-sorter-domain https://github.com/Xed96rus/robotics_and_OOP.git robotics-course-project
+git clone --branch main https://github.com/Xed96rus/robotics_and_OOP.git robotics-course-project
 cd ~/robotics-course-project
 ```
 
@@ -21,8 +21,6 @@ cd ~/robotics-course-project
 ```bash
 ls docker/compose.yaml src/ball_sorting_interfaces/package.xml src/ball_sorter/scripts/publish_targets.sh
 ```
-
-Для запуска из свежего клона каталог `src/` с интерфейсами и скриптом должен быть опубликован в выбранной ветке.
 
 ## 2. Терминал 1 · хост · поднять контейнер
 
@@ -44,11 +42,12 @@ source /opt/ros/jazzy/setup.bash
 colcon build --base-paths src --packages-up-to ball_sorter
 source install/setup.bash
 ros2 interface show ball_sorting_interfaces/msg/DetectedTargets
-python3 -m unittest discover -s tests -v
+colcon test --base-paths src --packages-select ball_sorter --return-code-on-test-failure
+colcon test-result --verbose
 ros2 run ball_sorter publish_targets.sh
 ```
 
-При успешной сборке colcon выведет `2 packages finished`. В описании сообщения появятся `header` и массив `targets`, а тесты завершатся с `OK`. Оставьте издатель работать в этом терминале.
+При успешной сборке colcon выведет `2 packages finished`. В описании сообщения появятся `header` и массив `targets`, а в сводке тестов должно быть `0 errors, 0 failures`. Оставьте издатель работать в этом терминале.
 
 ## 4. Терминал 2 · получить сообщение
 

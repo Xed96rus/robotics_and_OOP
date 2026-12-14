@@ -4,7 +4,7 @@ from geometry_msgs.msg import Point as RosPoint
 from ball_sorting_interfaces.msg import DetectedTarget, DetectedTargets
 
 from ball_sorter.domain.models import Ball, Color, Point
-from ball_sorter_ros.node import BallSorterNode
+from ball_sorter.ros.node import BallSorterNode
 
 
 class BallsFromMessageTests(unittest.TestCase):

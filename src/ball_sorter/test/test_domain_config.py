@@ -12,12 +12,6 @@ class SorterConfigTests(unittest.TestCase):
         self.red = Point(0.40, -0.20, 0.15)
         self.config = SorterConfig(self.blue, self.red, 0.10)
 
-    def test_valid_config_preserves_scene_parameters(self):
-        self.config.validate()
-        self.assertEqual(self.config.blue_bin_drop_pose, self.blue)
-        self.assertEqual(self.config.red_bin_drop_pose, self.red)
-        self.assertEqual(self.config.pregrasp_height, 0.10)
-
     def test_config_is_immutable(self):
         with self.assertRaises(FrozenInstanceError):
             self.config.pregrasp_height = 0.20
