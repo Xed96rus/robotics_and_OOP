@@ -48,14 +48,12 @@ package ball_sorter {
       -sorter: BallSorter
       -_load_config(): SorterConfig
       -_on_timer()
+      +balls_from_message(msg: DetectedTargets): list[Ball]
+      +plan_to_message(plan: Plan): PoseArray
     }
     class RosTargetSource {
       -_on_message(msg: DetectedTargets)
       +current_targets(): list[Ball]
-    }
-    class conversions <<module>> {
-      +balls_from_message(msg: DetectedTargets): list[Ball]
-      +plan_to_message(plan: Plan): PoseArray
     }
   }
 }
@@ -84,8 +82,7 @@ BallSorterNode *-- RosTargetSource
 BallSorterNode --|> Node
 RosTargetSource ..|> TargetSource
 BallSorterNode ..> SorterConfig
-BallSorterNode ..> conversions
-RosTargetSource ..> conversions
-conversions ..> DetectedTargets
-conversions ..> PoseArray
+BallSorterNode ..> DetectedTargets
+RosTargetSource ..> DetectedTargets
+BallSorterNode ..> PoseArray
 @enduml
